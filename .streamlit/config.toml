@@ -1,0 +1,21 @@
+[theme]
+base="light"
+primaryColor="#2450c4"
+backgroundColor="#f7f9fb"
+secondaryBackgroundColor="#ffffff"
+textColor="#17202c"
+borderColor="#d9e0e8"
+linkColor="#2450c4"
+codeBackgroundColor="#eef2f6"
+codeTextColor="#17202c"
+baseRadius="10px"
+
+[client]
+toolbarMode="minimal"
+
+[browser]
+gatherUsageStats=false
+
+[server]
+# Off, because scanning every package made the first visit slow. Restart the app to see code changes.
+fileWatcherType="none"

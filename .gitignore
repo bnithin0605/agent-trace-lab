@@ -1,0 +1,5 @@
+adapters/
+results_scripted/
+__pycache__/
+.claude/
+.mcp.json/

@@ -33,6 +33,9 @@ for path, source in job["sources"]:
     if module in ("core", "extra"):   # agents often write core.mean(values)
         scope[module] = types.SimpleNamespace(**{k: v for k, v in scope.items() if callable(v)})
 out = {}
+loaded = sum(1 for c in calls if job["only"] in (None, c))   # report() run by the file itself, outside any function call
+if loaded:
+    out["file load"] = [["ran", loaded]]
 for name in job["names"]:
     rows = []
     for probe in job["probes"]:
@@ -137,9 +140,9 @@ def run(sources, names, only=None):
 
 def fingerprint(files, path):
     """Behaviour of the functions in one file. Calls made by code it merely reuses are not blamed on it."""
-    names = functions_in(files.get(path, ""))
-    if not names:
+    if not files.get(path):
         return {}
+    names = functions_in(files[path])
     sources = {} if path.startswith("draft/") else library(files)
     sources.pop(path, None)
     sources[path] = files[path]

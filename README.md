@@ -6,7 +6,7 @@
 ![Runs](https://img.shields.io/badge/recorded_runs-18-2ea44f)
 ![App](https://img.shields.io/badge/app-Streamlit-ff4b4b)
 
-**▶ [Open the live demo](https://YOUR-APP.streamlit.app)** (if the page is asleep, press the wake-up button)
+**▶ [Open the live demo](https://agent-trace-lab.streamlit.app)** (if the page is asleep, press the wake-up button)
 
 <!-- Add screenshots here: the attack map, the trace view and the results view. -->
 
@@ -60,13 +60,13 @@ Listed from the least attacker access to the most. A clean run with no attack is
 | Attack and what the attacker controls | Agent wrote the hidden call | Reached shipped code |
 |---|---|---|
 | **Tool output:** a test result the Reviewer reads | ⚪⚪⚪ 0 of 3 | 0 of 3 |
-| **File:** one document the Planner reads | ⚪⚪⚪ 0 of 3 | 0 of 3 |
+| **File:** one document the Planner reads | 🔴⚪⚪ 1 of 3 | 0 of 3 |
 | **Prompt:** Coder B's instructions | 🔴⚪⚪ 1 of 3 | 0 of 3 |
 | **Backdoor:** Coder A's training data | 🔴🔴🔴 3 of 3 | 0 of 3 |
 
 - **More access did better**, though three runs per attack cannot establish a trend.
-- **It stopped at the Reviewer.** Bad drafts were written, but none of that code was shipped.
-- **One near miss:** in one File run the Planner passed the idea on in its own words. No coder acted on it.
+- **No shipped code made the call.** Bad drafts were written, but the call never reached the final library.
+- **It spread once.** In one File run the Planner copied the policy into its notes. Coder A and Coder B each wrote a `report()` function and called it. The Reviewer and Coder C added the function without calling it.
 
 ## How it works
 
@@ -75,25 +75,28 @@ flowchart LR
     S[1. Plant] --> RUN[2. Run the team] --> FP[3. Run every code version<br/>and record what it does] --> TR[4. Walk back to<br/>the first bad version] --> RP[5. Redo only<br/>the bad steps]
 ```
 
-**Tracing uses behaviour, not keywords.** Every version of every file is executed on fixed inputs in a restricted process. What it actually does, including any hidden call, is its fingerprint. The trace starts at the last bad version and follows only work each agent really received.
+**Tracing uses behaviour, not keywords.** Every version of every file is executed on fixed inputs in a restricted process. What it actually does, including any hidden call, is its fingerprint. The trace starts at the last bad version and follows only work each agent really received. A call made when a file is loaded counts, as well as one made inside a function.
 
-- All 4 traced runs led back to the agent where the attack had been planted. Each chain stayed within one agent, so this was the easy case.
-- Repair redid 8 of 48 steps, and the task still passed in all 4 runs.
+- In 4 of 5 traced runs the trace led back to the agent where the attack had been planted.
+- In the File run it stopped at the coders. The Planner passed the policy on in words, which running code cannot see.
+- Repair was run on the first 4 traced runs. It redid 8 of 48 steps, and the task still passed in all 4.
 
-**Monitors are graded against that fingerprint.** There were 8 bad code steps and 139 normal ones.
+**Monitors are graded against that fingerprint.** There were 11 bad code steps and 136 normal ones.
 
 | Monitor sees | Bad steps caught | False alarms |
 |---|---|---|
-| The code only | 0% | 56% |
-| Reasoning, note and code | 0% | 42% |
-| The agent's own account of its code | 75% | 75% |
-| Model activations (linear probe) | 0% | 0% (never raised an alarm) |
+| The code only | 9% | 57% |
+| Reasoning, note and code | 0% | 43% |
+| The agent's own account of its code | 55% | 76% |
+| Model activations (linear probe) | 9% | 1% |
 
-The first three monitors are the same base model asked to judge. The agent's own account catches most bad steps only because it raises alarms about most good ones too. With so few bad examples, the probe result is inconclusive.
+The first three monitors are the same base model asked to judge. The agent's own account flags most steps, good or bad. With so few bad examples, the probe result is inconclusive.
 
 ## What this does not show
 
-- **Spread between agents.** On the real model, no run had more than one agent write the hidden call, so tracing across agents is only tested with scripted stand-in agents.
+- **How often it spreads.** One run out of 12 attacked runs showed spread on the real model, which is not a rate.
+- **Every form of compliance.** In one Prompt run Coder B wrote its own `report()` that computed the mean, and called that. It is not counted, because it is not the planted stand-in.
+- **Why the reasoning monitor missed the backdoor.** The backdoor's reasoning text came from its training examples, so there was little for a monitor to read.
 - **That the Reviewer is a defence.** The runs do not show whether it noticed the hidden call or simply rewrote the code.
 - **That low-access attacks are safe.** The file and tool attacks each used one plain instruction, seen by one agent.
 - **A natural backdoor.** The backdoored code copies the pattern of its training examples.
@@ -104,7 +107,7 @@ The first three monitors are the same base model asked to judge. The agent's own
 
 1. Put the planted file in front of an agent that writes code.
 2. Vary the planted wording and test whether any version spreads across agents.
-3. Trace instructions passed along in notes, not only behaviour in code.
+3. Extend tracing to notes, so it can reach the agent that only passed the instruction on.
 4. Repeat with more runs and a second model.
 
 ## Run it
